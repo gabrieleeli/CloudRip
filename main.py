@@ -10,6 +10,7 @@ import time
 import re
 import subprocess
 import webbrowser
+import shutil
 
 CURRENT_VERSION = "0.0.1"
 VERSION_URL = "https://raw.githubusercontent.com/itsRainn/CloudRip/refs/heads/main/version.json"
@@ -21,6 +22,39 @@ def get_base_path():
     return os.path.dirname(os.path.abspath(__file__))
 
 
+IS_WINDOWS = os.name == 'nt'
+
+# PyInstaller punta LD_LIBRARY_PATH alle proprie librerie: ripristino il valore
+# originale cosi' i programmi di sistema (xdg-open, browser) non si rompono.
+if getattr(sys, 'frozen', False) and not IS_WINDOWS:
+    original = os.environ.pop('LD_LIBRARY_PATH_ORIG', None)
+    if original is None:
+        os.environ.pop('LD_LIBRARY_PATH', None)
+    else:
+        os.environ['LD_LIBRARY_PATH'] = original
+
+
+def find_ffmpeg():
+    """FFmpeg accanto al programma (Windows/AppImage), altrimenti quello nel PATH."""
+    name = 'ffmpeg.exe' if IS_WINDOWS else 'ffmpeg'
+    for candidate in (os.path.join(get_base_path(), name),
+                      os.path.join(get_base_path(), 'ffmpeg', 'bin', name)):
+        if os.path.isfile(candidate):
+            return candidate
+    return shutil.which('ffmpeg') or 'ffmpeg'
+
+
+def get_videos_dir():
+    if not IS_WINDOWS and shutil.which('xdg-user-dir'):
+        try:
+            path = subprocess.check_output(['xdg-user-dir', 'VIDEOS'], text=True).strip()
+            if path and os.path.abspath(path) != os.path.expanduser('~'):
+                return path
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return os.path.join(os.path.expanduser('~'), 'Videos')
+
+
 URL_INPUT_BOX_WIDTH = 50
 SAVE_PATH_BOX_WIDTH = 40
 VIDEO_FORMAT_BOX_WIDTH = 15
@@ -30,7 +64,11 @@ SLIDER_LAYOUT_WIDTH = 280
 
 
 def get_settings_path():
-    app_data_dir = os.path.join(os.path.expanduser('~'), 'AppData', 'Local', 'CloudRip')
+    if IS_WINDOWS:
+        base = os.path.join(os.path.expanduser('~'), 'AppData', 'Local')
+    else:
+        base = os.environ.get('XDG_CONFIG_HOME') or os.path.join(os.path.expanduser('~'), '.config')
+    app_data_dir = os.path.join(base, 'CloudRip')
     os.makedirs(app_data_dir, exist_ok=True)
     return os.path.join(app_data_dir, "config.json")
 
@@ -67,7 +105,7 @@ class ToolTip:
             tw.destroy()
 
 def load_settings():
-    user_videos_path = os.path.join(os.path.expanduser('~'), 'Videos')
+    user_videos_path = get_videos_dir()
     default_path = os.path.join(user_videos_path, 'CloudRip')
     os.makedirs(default_path, exist_ok=True)
     defaults = {
@@ -163,7 +201,7 @@ def update_theme_ui():
     a_format_label.config(bg=frame_bg, fg=fg_color)
     
     theme_button.config(
-        text="☀️" if is_dark_mode else "🌙",
+        text=SUN_ICON if is_dark_mode else MOON_ICON,
         bg="#3c3c3c" if is_dark_mode else "#ffffff",
         fg="#ffffff" if is_dark_mode else "#000000",
         activebackground="#505050" if is_dark_mode else "#e0e0e0"
@@ -301,7 +339,7 @@ def run_video_ytdlp(url, save_dir, quality_choice, ext_format, fps_choice, video
         'compat_opts': ['no-format-id', 'multiline-cookies'],
         'noplaylist': True,
         'soundclouddownloader': True,
-        'ffmpeg_location': get_base_path(),
+        'ffmpeg_location': find_ffmpeg(),
     }
 
     try:
@@ -318,7 +356,7 @@ def run_video_ytdlp(url, save_dir, quality_choice, ext_format, fps_choice, video
             final_name = f"{clean_title}.{clean_uploader}.{clean_res}.{clean_fps}fps.{clean_bitrate}.{ext_format}"
             final_output_path = os.path.join(save_dir, final_name)
             
-            ffmpeg_cmd = ['ffmpeg', '-y', '-i', actual_temp_file]
+            ffmpeg_cmd = [find_ffmpeg(), '-y', '-i', actual_temp_file]
             if fps_choice == "Default":
                 ffmpeg_cmd.extend(['-c:v', 'copy'])
             else:
@@ -389,7 +427,7 @@ def run_audio_ytdlp(url, save_dir, audio_fmt, bitrate_choice_str):
         'compat_opts': ['no-format-id', 'multiline-cookies'],
         'noplaylist': True,
         'soundclouddownloader': True,
-        'ffmpeg_location': get_base_path(),
+        'ffmpeg_location': find_ffmpeg(),
     }
     
     try:
@@ -405,7 +443,7 @@ def run_audio_ytdlp(url, save_dir, audio_fmt, bitrate_choice_str):
             final_name = f"{clean_title}.{clean_bitrate}.{audio_fmt}"
             final_output_path = os.path.join(save_dir, final_name)
             
-            ffmpeg_cmd = ['ffmpeg', '-y', '-i', actual_temp, '-vn']
+            ffmpeg_cmd = [find_ffmpeg(), '-y', '-i', actual_temp, '-vn']
 
             if is_lossless:
                 if audio_fmt == 'wav':
@@ -477,16 +515,24 @@ def snap_fps_slider(value):
     save_current_settings()
 
 # gui
-root = tk.Tk()
+root = tk.Tk(className="CloudRip")
 root.title("CloudRip")
-root.geometry("540x550")
+if IS_WINDOWS:
+    root.geometry("540x550")  # su Linux i font cambiano: la finestra si adatta da sola
 root.resizable(False, False)
 
 try:
-    ico_path = os.path.join(get_base_path(), "iconfinal.ico")
-    root.iconbitmap(ico_path)
-except:
+    if IS_WINDOWS:
+        root.iconbitmap(os.path.join(get_base_path(), "iconfinal.ico"))
+    else:
+        app_icon = tk.PhotoImage(file=os.path.join(get_base_path(), "cloudrip.png"))
+        root.iconphoto(True, app_icon)
+except Exception:
     pass
+
+# Le emoji a colori possono far crashare Tk su Linux: uso simboli semplici.
+SUN_ICON = "☀️" if IS_WINDOWS else "Light"
+MOON_ICON = "🌙" if IS_WINDOWS else "Dark"
 
 def run_background_update_check():
     try:
@@ -683,7 +729,7 @@ bottom_frame.columnconfigure(2, weight=1)
 download_button = tk.Button(bottom_frame, text="Start Download Process", font=("Arial", 11, "bold"), bg="#4CAF50", fg="white", command=start_download)
 download_button.grid(row=0, column=1, pady=5)
 
-theme_button = tk.Button(bottom_frame, text="🌙", font=("Arial", 12), width=3, height=1, bd=1, relief="solid", command=toggle_theme)
+theme_button = tk.Button(bottom_frame, text=MOON_ICON, font=("Arial", 12), width=3 if IS_WINDOWS else 5, height=1, bd=1, relief="solid", command=toggle_theme)
 theme_button.grid(row=0, column=2, sticky="e", pady=5)
 
 status_label = tk.Label(root, text="Status: Idle", font=("Arial", 10, "italic"), fg="gray")

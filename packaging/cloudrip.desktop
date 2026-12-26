@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=CloudRip
+Comment=Universal media downloader
+Comment[it]=Scarica video e audio
+Exec=cloudrip
+Icon=cloudrip
+Terminal=false
+Categories=AudioVideo;Network;
+StartupWMClass=CloudRip

@@ -1,0 +1,23 @@
+# Compila dai file di questo repository: cd packaging/arch && makepkg -si
+pkgname=cloudrip
+pkgver=0.0.1
+pkgrel=1
+pkgdesc="Universal media downloader (Tkinter + yt-dlp + FFmpeg)"
+arch=('any')
+url="https://github.com/itsRainn/CloudRip"
+license=('custom:CRENC-1.0')
+depends=('python' 'tk' 'yt-dlp' 'yt-dlp-ejs' 'deno' 'ffmpeg' 'xdg-utils')
+optdepends=('xdg-user-dirs: rileva la cartella Video localizzata')
+
+package() {
+    local src="$startdir/../.."
+    install -Dm644 "$src/main.py" "$pkgdir/usr/lib/cloudrip/main.py"
+    install -Dm644 "$src/cloudrip.png" "$pkgdir/usr/lib/cloudrip/cloudrip.png"
+    install -Dm755 /dev/stdin "$pkgdir/usr/bin/cloudrip" <<'SH'
+#!/bin/sh
+exec /usr/bin/python /usr/lib/cloudrip/main.py "$@"
+SH
+    install -Dm644 "$src/packaging/cloudrip.desktop" "$pkgdir/usr/share/applications/cloudrip.desktop"
+    install -Dm644 "$src/cloudrip.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/cloudrip.png"
+    install -Dm644 "$src/LICENSE.md" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.md"
+}

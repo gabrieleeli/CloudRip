@@ -1,0 +1,6 @@
+build/
+dist/
+packaging/arch/pkg/
+packaging/arch/src/
+*.pkg.tar.zst
+__pycache__/

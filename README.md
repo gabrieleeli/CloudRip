@@ -41,6 +41,26 @@ As of now, the tested and working websites to use this program on are:
 
 ---
 
+## 🐧 Linux
+
+### AppImage (qualsiasi distro x86_64)
+```bash
+chmod +x CloudRip-x86_64.AppImage
+./CloudRip-x86_64.AppImage
+```
+Se manca FUSE: `./CloudRip-x86_64.AppImage --appimage-extract-and-run`
+
+Per compilarla (serve `uv`): `packaging/appimage/build.sh`
+
+### Arch Linux
+```bash
+git clone <repo> CloudRip
+cd CloudRip/packaging/arch
+makepkg -si
+```
+
+---
+
 ## 🛠️ Local Development & Script Execution
 
 ### Prerequisites
