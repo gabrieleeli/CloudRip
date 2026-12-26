@@ -41,23 +41,67 @@ As of now, the tested and working websites to use this program on are:
 
 ---
 
-## 🐧 Linux
+## 🐧 Linux: Step by Step
 
-### AppImage (qualsiasi distro x86_64)
-```bash
-chmod +x CloudRip-x86_64.AppImage
-./CloudRip-x86_64.AppImage
-```
-Se manca FUSE: `./CloudRip-x86_64.AppImage --appimage-extract-and-run`
+Download the ready-made files from the [Releases page](https://github.com/gabrieleeli/CloudRip/releases/latest). Pick **one** of the two options below. Both are for x86_64.
 
-Per compilarla (serve `uv`): `packaging/appimage/build.sh`
+### Option A: AppImage (most distributions)
 
-### Arch Linux
-```bash
-git clone <repo> CloudRip
-cd CloudRip/packaging/arch
-makepkg -si
-```
+Python, yt-dlp, FFmpeg and Deno are already included.
+
+1. Download [CloudRip-x86_64.AppImage](https://github.com/gabrieleeli/CloudRip/releases/latest/download/CloudRip-x86_64.AppImage).
+2. Open a terminal in the download folder:
+   ```bash
+   cd ~/Downloads
+   ```
+3. Make the file executable (only needed once):
+   ```bash
+   chmod +x CloudRip-x86_64.AppImage
+   ```
+4. Run it:
+   ```bash
+   ./CloudRip-x86_64.AppImage
+   ```
+
+If you get a FUSE error, run `./CloudRip-x86_64.AppImage --appimage-extract-and-run` instead.
+
+### Option B: Arch Linux package
+
+1. Download [cloudrip-0.0.1-1-any.pkg.tar.zst](https://github.com/gabrieleeli/CloudRip/releases/latest/download/cloudrip-0.0.1-1-any.pkg.tar.zst).
+2. Open a terminal in the download folder:
+   ```bash
+   cd ~/Downloads
+   ```
+3. Install it (dependencies are installed automatically):
+   ```bash
+   sudo pacman -U cloudrip-0.0.1-1-any.pkg.tar.zst
+   ```
+4. Start **CloudRip** from your application menu, or type `cloudrip` in a terminal.
+
+To uninstall: `sudo pacman -R cloudrip`
+
+### How to download a video or audio
+
+1. Paste the link into **URL Link**.
+2. Choose the destination folder with **Browse...**.
+3. Select the **Video Downloader** or **Audio Extractor** tab and set format and quality.
+4. Click **Start Download Process**.
+
+### Building from source (optional)
+
+* **AppImage** (requires `git`, `curl`, `unzip` and `uv`):
+  ```bash
+  git clone https://github.com/gabrieleeli/CloudRip
+  cd CloudRip
+  packaging/appimage/build.sh
+  ```
+  The result is in `dist/`.
+* **Arch package** (requires `git` and `base-devel`):
+  ```bash
+  git clone https://github.com/gabrieleeli/CloudRip
+  cd CloudRip/packaging/arch
+  makepkg -si
+  ```
 
 ---
 
